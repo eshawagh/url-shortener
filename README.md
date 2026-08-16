@@ -8,7 +8,7 @@ A full-stack URL shortener built with Node.js, Express, and MySQL. Paste a long 
 ## Features
 - Shorten any long URL into a random 6-character short code
 - Redirect from short URL to original long URL
-- Copy short URL to clipboard with one click
+- Copy short URL to clipboard
 
 ## Tech Stack
 - **Backend**: Node.js, Express
