@@ -22,8 +22,12 @@ const pool = mysql.createPool({
 app.post('/api/shorten', async (req, res) => {
   const { longUrl } = req.body;
 
-  if (!longUrl) {
+   if (!longUrl) {
     return res.status(400).json({ error: 'Please provide a URL' });
+  }
+
+  if (!/^https?:\/\/.+/i.test(longUrl)) {
+    return res.status(400).json({ error: 'URL must start with http:// or https://' });
   }
 
   const shortCode = nanoid(6); // generates a random 6-character code
