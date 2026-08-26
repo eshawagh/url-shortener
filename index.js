@@ -26,21 +26,39 @@ app.post('/api/shorten', async (req, res) => {
     return res.status(400).json({ error: 'Please provide a URL' });
   }
 
-  const shortCode = nanoid(6); // generates a random 6-character code
-
   try {
-    await pool.query(
-      'INSERT INTO urls (long_url, short_code) VALUES (?, ?)',
-      [longUrl, shortCode]
-    );
-   const baseUrl = process.env.BASE_URL || `http://localhost:${process.env.PORT}`;
-   res.json({ shortUrl: `${baseUrl}/${shortCode}` });
+    let shortCode;
+    let inserted = false;
+    let attempts = 0;
+
+    while (!inserted && attempts < 5) {
+      shortCode = nanoid(6);
+      try {
+        await pool.query(
+          'INSERT INTO urls (long_url, short_code) VALUES (?, ?)',
+          [longUrl, shortCode]
+        );
+        inserted = true;
+      } catch (err) {
+        if (err.code === 'ER_DUP_ENTRY') {
+          attempts++;
+          continue; // try a new code
+        }
+        throw err;
+      }
+    }
+
+    if (!inserted) {
+      return res.status(500).json({ error: 'Could not generate a unique short code, please try again' });
+    }
+
+    const baseUrl = process.env.BASE_URL || `http://localhost:${process.env.PORT}`;
+    res.json({ shortUrl: `${baseUrl}/${shortCode}` });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Something went wrong' });
   }
 });
-
 // Route 2: Redirect from short code to original URL
 app.get('/:shortCode', async (req, res) => {
   const { shortCode } = req.params;
